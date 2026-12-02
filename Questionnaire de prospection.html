@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Questionnaire de prospection</title>
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#f4f5fa; --navy:#272f6e; --navy-text:#ffffff; --cream:#fff0cc; --cream-text:#272f6e;
+  --field:#ffffff; --field-text:#1c2150; --label:#272f6e; --line:#9aa0cc; --accent:#e6007e;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#12152e; --navy:#2f3880; --cream:#3a3560; --cream-text:#fff0cc;
+    --field:#1c2150; --field-text:#ffffff; --label:#dfe2ff; --line:#6b72b8;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#12152e; --navy:#2f3880; --cream:#3a3560; --cream-text:#fff0cc;
+  --field:#1c2150; --field-text:#ffffff; --label:#dfe2ff; --line:#6b72b8; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--label);font-family:"Marianne","Segoe UI",Roboto,Helvetica,Arial,sans-serif;min-height:100%}
+main{max-width:520px;margin:0 auto;padding:16px}
+h1{margin:0 0 14px;background:var(--navy);color:var(--navy-text);font-size:clamp(1.4rem,6vw,1.9rem);text-align:center;padding:14px 12px;border-radius:14px}
+.company{background:var(--cream);color:var(--cream-text);border-radius:14px;padding:14px;margin-bottom:16px}
+.company h2{margin:0 0 10px;text-align:center;font-weight:400;font-size:1.3rem}
+.company label{display:block;font-size:.85rem;margin:8px 0 4px}
+input[type=text],input[type=tel],input[type=email],select{
+  width:100%;font:inherit;color:var(--field-text);background:var(--field);
+  border:2px solid transparent;border-radius:12px;padding:11px 12px;
+}
+input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.head{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.head div{background:var(--navy);color:var(--navy-text);font-weight:700;font-size:1.1rem;padding:10px 14px;border-radius:10px}
+.head div:last-child{text-align:right}
+.card{background:var(--navy);color:var(--navy-text);border-radius:14px;padding:12px;margin-bottom:14px}
+.row{display:grid;grid-template-columns:1fr 64px minmax(120px,150px);gap:12px;align-items:center}
+.name{font-weight:700;font-size:1.1rem}
+.qr{width:64px;height:64px;background:#fff;border-radius:6px;display:grid;place-items:center;color:#272f6e;font-size:.7rem;font-weight:700;text-align:center;text-decoration:none}
+.card select{font-weight:700}
+.card select.oui{background:#d6f5e3;color:#0b5b34}
+.card select.non{background:#fde0e0;color:#8a1c1c}
+.contact{margin-top:10px;display:grid;gap:6px}
+.contact span{font-weight:700;font-size:.95rem;color:var(--navy-text)}
+.contact input{background:var(--field)}
+.actions{display:flex;gap:10px;margin-top:18px}
+button{flex:1;font:inherit;font-weight:700;border:0;border-radius:12px;padding:13px;cursor:pointer}
+.save{background:var(--navy);color:#fff}
+.reset{background:transparent;color:var(--label);border:2px solid var(--line)}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.logo{text-align:center;margin:22px 0 4px;font-weight:700;font-size:1.15rem}
+.logo b{color:var(--accent)}
+#msg{min-height:1.4em;text-align:center;margin-top:10px;font-weight:700}
+.print-out{display:none}
+@media print{
+  body{background:#fff} .actions{display:none}
+}
+</style>
+</head>
+<body>
+<main>
+  <h1>Questionnaire de prospection</h1>
+
+  <section class="company" aria-label="L’entreprise">
+    <h2>L’entreprise</h2>
+    <label for="nom">Nom</label>
+    <input id="nom" type="text" autocomplete="organization">
+    <label for="tel">Téléphone</label>
+    <input id="tel" type="tel" autocomplete="tel">
+    <label for="mail">E-mail</label>
+    <input id="mail" type="email" autocomplete="email">
+  </section>
+
+  <div class="head" aria-hidden="true"><div>Dispositif</div><div>Intéressé.e ?</div></div>
+
+  <div id="list"></div>
+
+  <div class="actions">
+    <button class="save" id="save" type="button">Envoyer par e-mail</button>
+    <button class="reset" id="reset" type="button">Réinitialiser</button>
+  </div>
+  <div id="msg" role="status"></div>
+
+  <div class="logo">France<br>Travail<b>.</b>Pro</div>
+</main>
+
+<script>
+// Ajoutez ici le lien du QR code de chaque dispositif (champ "url")
+const dispositifs = [
+  {id:"poei", nom:"La POEI", url:""},
+  {id:"handimatch", nom:"Handimatch", url:""},
+  {id:"agilcadre", nom:"Agil’ Cadre", url:""},
+  {id:"marque", nom:"Marque employeur", url:""},
+  {id:"dynamique", nom:"Dynamique et perspectives", url:""}
+];
+
+const list = document.getElementById("list");
+dispositifs.forEach(d=>{
+  const card = document.createElement("section");
+  card.className = "card";
+  card.innerHTML = `
+    <div class="row">
+      <div class="name">${d.nom}</div>
+      ${d.url ? `<a class="qr" href="${d.url}" target="_blank" rel="noopener" aria-label="Plus d’infos sur ${d.nom}">QR</a>` : `<div class="qr" aria-hidden="true">QR</div>`}
+      <select id="sel-${d.id}" aria-label="Intérêt pour ${d.nom}">
+        <option value="">Choisir…</option>
+        <option value="oui">Oui</option>
+        <option value="non">Non</option>
+      </select>
+    </div>
+    <label class="contact">
+      <span>Contact pour information</span>
+      <input type="text" id="ct-${d.id}" placeholder="Nom, téléphone ou e-mail">
+    </label>`;
+  list.appendChild(card);
+  const sel = card.querySelector("select");
+  sel.addEventListener("change",()=>{ sel.className = sel.value; });
+});
+
+const msg = document.getElementById("msg");
+function collect(){
+  const data = {
+    entreprise:{nom:nom.value, telephone:tel.value, email:mail.value},
+    dispositifs:{}
+  };
+  dispositifs.forEach(d=>{
+    data.dispositifs[d.nom] = {
+      interesse: document.getElementById("sel-"+d.id).value || "non renseigné",
+      contact: document.getElementById("ct-"+d.id).value
+    };
+  });
+  return data;
+}
+const DEST = "recrutement.35007@francetravail.fr";
+document.getElementById("save").addEventListener("click",()=>{
+  const d = collect();
+  const lignes = [
+    "Questionnaire de prospection",
+    "",
+    "L’entreprise",
+    "Nom : " + d.entreprise.nom,
+    "Téléphone : " + d.entreprise.telephone,
+    "E-mail : " + d.entreprise.email,
+    ""
+  ];
+  Object.entries(d.dispositifs).forEach(([nom, v])=>{
+    lignes.push(nom + " : " + v.interesse);
+    lignes.push("   Contact pour information : " + (v.contact || "-"));
+  });
+  const sujet = "Questionnaire de prospection - " + (d.entreprise.nom || "entreprise");
+  const href = "mailto:" + DEST + "?subject=" + encodeURIComponent(sujet) + "&body=" + encodeURIComponent(lignes.join("\n"));
+  const a = document.createElement("a");
+  a.href = href; a.target = "_top";
+  document.body.appendChild(a); a.click(); a.remove();
+  msg.textContent = "Votre messagerie s’ouvre : vérifiez puis appuyez sur Envoyer.";
+});
+document.getElementById("reset").addEventListener("click",()=>{
+  document.querySelectorAll("input").forEach(i=>i.value="");
+  document.querySelectorAll("select").forEach(s=>{s.value="";s.className="";});
+  msg.textContent = "Formulaire réinitialisé.";
+});
+</script>
+</body>
+</html>
